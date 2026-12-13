@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Users · Smart Attendance{% endblock %}
+{% block content %}
+<h1>User accounts</h1>
+<div class="panel"><h2>Create account</h2>
+<form method="post" class="form-grid">
+<label>Username<input name="username" required></label>
+<label>Password (min. 8 characters)<input name="password" type="password" minlength="8" required></label>
+<label>Role<select name="role"><option value="teacher">Teacher</option><option value="admin">Administrator</option></select></label>
+<div><button type="submit">Create user</button></div>
+</form></div>
+<div class="panel"><h2>Existing users</h2><div class="table-wrap"><table><thead><tr><th>Username</th><th>Role</th></tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.role|title }}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

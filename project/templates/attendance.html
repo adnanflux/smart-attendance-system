@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Attendance · Smart Attendance{% endblock %}
+{% block content %}
+<h1>Mark attendance</h1>
+<div class="panel">
+  <form method="get" class="search-form">
+    <label>Attendance date <input type="date" name="attendance_date" value="{{ selected_date }}" required></label>
+    <button type="submit">Load date</button>
+  </form>
+</div>
+<div class="panel">
+{% if students %}
+<form method="post">
+  <input type="hidden" name="attendance_date" value="{{ selected_date }}">
+  <div class="panel-heading"><h2>Class register · {{ selected_date }}</h2><button type="submit">Save attendance</button></div>
+  <div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Student</th><th>Course</th><th>Status</th></tr></thead><tbody>
+  {% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.course }}</td><td><select name="status_{{ s.id }}"><option value="Present" {% if s.marked_status == 'Present' %}selected{% endif %}>Present</option><option value="Absent" {% if s.marked_status == 'Absent' %}selected{% endif %}>Absent</option></select></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="actions"><button type="submit">Save attendance</button></div>
+</form>
+{% else %}<p class="empty">Add students first, then attendance can be marked.</p>{% endif %}
+</div>
+{% endblock %}

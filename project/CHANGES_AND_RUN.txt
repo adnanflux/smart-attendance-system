@@ -1,0 +1,15 @@
+SmartAttend - Fixed Project Bundle
+
+This archive is based on the advanced SmartAttend project.
+Replaced files:
+- project/app.py (corrected Flask backend)
+- project/templates/faces.html (improved face enrollment page)
+- project/templates/face_attendance.html (improved face attendance page)
+
+Run from the project directory with: python app.py
+Open: http://127.0.0.1:5000
+Demo login for a newly initialized database: admin / Admin@123
+
+Keep your existing attendance.db as a backup before replacing project files.
+Camera access generally requires localhost or HTTPS. Face recognition is a prototype;
+use informed consent and retain manual attendance as a fallback.

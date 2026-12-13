@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Reports · Smart Attendance{% endblock %}
+{% block content %}
+<h1>Attendance reports</h1>
+<div class="panel">
+<form class="search-form report-filters" method="get">
+<label>From <input type="date" name="start" value="{{ start }}" required></label>
+<label>To <input type="date" name="end" value="{{ end }}" required></label>
+<label>Roll number <input name="roll_no" value="{{ roll }}" placeholder="All students"></label>
+<button type="submit">Generate report</button>
+</form>
+</div>
+<div class="panel"><h2>Student summary</h2>
+<div class="table-wrap"><table><thead><tr><th>Roll No.</th><th>Student</th><th>Present</th><th>Absent</th><th>Marked days</th><th>Attendance %</th></tr></thead><tbody>
+{% for s in summary %}<tr><td>{{ s.roll_no }}</td><td>{{ s.name }}</td><td>{{ s.present or 0 }}</td><td>{{ s.absent or 0 }}</td><td>{{ s.total or 0 }}</td><td>{% if s.total %}{{ (((s.present or 0) / s.total) * 100)|round(1) }}%{% else %}—{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+</div>
+<div class="panel"><h2>Attendance detail</h2>
+{% if rows %}<div class="table-wrap"><table><thead><tr><th>Date</th><th>Roll No.</th><th>Student</th><th>Course</th><th>Status</th><th>Method</th></tr></thead><tbody>
+{% for r in rows %}<tr><td>{{ r.attendance_date }}</td><td>{{ r.roll_no }}</td><td>{{ r.name }}</td><td>{{ r.course }}</td><td><span class="pill {{ r.status|lower }}">{{ r.status }}</span></td><td>{{ r.source or "manual" }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No attendance records match these filters.</p>{% endif %}
+</div>
+{% endblock %}

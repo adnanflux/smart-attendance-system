@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Smart Attendance{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{{ url_for('dashboard') if session.get('user_id') else url_for('login') }}">Smart Attendance</a>
+  {% if session.get('user_id') %}
+  <nav>
+    <a href="{{ url_for('dashboard') }}">Dashboard</a>
+    <a href="{{ url_for('students') }}">Students</a><a href="{{ url_for('faces') }}">Face Register</a><a href="{{ url_for('face_attendance') }}">Face Attendance</a><a href="{{ url_for('performance') }}">Performance</a>
+    <a href="{{ url_for('attendance') }}">Attendance</a>
+    <a href="{{ url_for('reports') }}">Reports</a>
+    {% if session.get('role') == 'admin' %}<a href="{{ url_for('users') }}">Users</a>{% endif %}
+    <a href="{{ url_for('logout') }}">Logout ({{ session.get('username') }})</a>
+  </nav>
+  {% endif %}
+</header>
+<main class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer>Smart Student Attendance Management System · MCA Minor Project</footer>
+</body>
+</html>

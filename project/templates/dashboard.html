@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Smart Attendance{% endblock %}
+{% block content %}
+<h1>Dashboard</h1><p class="muted">Attendance overview for {{ today }}.</p>
+<div class="stats">
+  <div class="stat"><span>Total students</span><strong>{{ student_count }}</strong></div>
+  <div class="stat"><span>Present today</span><strong>{{ present_count }}</strong></div>
+  <div class="stat"><span>Absent today</span><strong>{{ absent_count }}</strong></div>
+  <div class="stat"><span>Registered face profiles</span><strong>{{ face_count }}</strong></div>
+</div>
+<div class="panel">
+  <div class="panel-heading"><h2>Recent attendance</h2><a class="button small" href="{{ url_for('attendance') }}">Mark attendance</a></div>
+  {% if recent %}
+  <div class="table-wrap"><table><thead><tr><th>Date</th><th>Roll No.</th><th>Student</th><th>Status</th><th>Method</th></tr></thead><tbody>
+  {% for row in recent %}<tr><td>{{ row.attendance_date }}</td><td>{{ row.roll_no }}</td><td>{{ row.name }}</td><td><span class="pill {{ row.status|lower }}">{{ row.status }}</span></td><td>{{ row.source or "manual" }}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="empty">No attendance recorded yet. Add students and mark attendance to begin.</p>{% endif %}
+</div>
+{% endblock %}

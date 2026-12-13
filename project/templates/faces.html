@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Register student face</h1>
+
+<div class="card">
+  <p>
+    Capture a clear, front-facing image with exactly one person visible.
+    Register a face only with the student's informed consent.
+  </p>
+
+  <label for="student">Student</label>
+  <select id="student" required>
+    <option value="">-- Select a student --</option>
+    {% for s in students %}
+      <option value="{{ s.id }}">
+        {{ s.roll_no }} — {{ s.name }}{% if s.registered %} (registered; will replace){% endif %}
+      </option>
+    {% endfor %}
+  </select>
+
+  <p>
+    <button type="button" id="start">Start camera</button>
+    <button type="button" id="capture" disabled>Capture &amp; register</button>
+    <button type="button" id="stop" disabled>Stop camera</button>
+  </p>
+
+  <video id="video" autoplay playsinline width="640" height="480"></video>
+  <canvas id="canvas" width="640" height="480" hidden></canvas>
+  <p id="msg" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+"use strict";
+
+let stream = null;
+let registering = false;
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const message = document.getElementById("msg");
+const studentSelect = document.getElementById("student");
+const startButton = document.getElementById("start");
+const captureButton = document.getElementById("capture");
+const stopButton = document.getElementById("stop");
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    video.srcObject = null;
+    captureButton.disabled = true;
+    stopButton.disabled = true;
+}
+
+startButton.addEventListener("click", async () => {
+    message.textContent = "";
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        message.textContent =
+            "Camera access is unavailable. Open the app in a supported browser using localhost.";
+        return;
+    }
+
+    try {
+        stopCamera();
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        captureButton.disabled = false;
+        stopButton.disabled = false;
+        message.textContent = "Camera ready. Select a student, then capture.";
+    } catch (error) {
+        stopCamera();
+        message.textContent = "Camera error: " + (error.message || error);
+    }
+});
+
+stopButton.addEventListener("click", () => {
+    stopCamera();
+    message.textContent = "Camera stopped.";
+});
+
+captureButton.addEventListener("click", async () => {
+    if (registering) return;
+
+    const studentId = studentSelect.value;
+    if (!studentId) {
+        message.textContent = "Please select a student first.";
+        return;
+    }
+
+    if (!stream || !video.videoWidth || !video.videoHeight) {
+        message.textContent = "Please start the camera and wait for the video to appear.";
+        return;
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+        message.textContent = "Could not prepare the captured image.";
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    registering = true;
+    captureButton.disabled = true;
+    startButton.disabled = true;
+    message.textContent = "Processing face. Please wait...";
+
+    try {
+        const response = await fetch('{{ url_for("register_face") }}', {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                student_id: studentId,
+                image: canvas.toDataURL("image/jpeg", 0.9)
+            })
+        });
+
+        const responseText = await response.text();
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            console.error("Unexpected server response:", responseText);
+            throw new Error(
+                "The server returned an unexpected response. Check the Python terminal for errors."
+            );
+        }
+
+        message.textContent = result.message ||
+            (response.ok ? "Request completed." : "Face registration failed.");
+
+        if (!response.ok || !result.ok) {
+            console.error("Face registration failed:", response.status, result);
+            return;
+        }
+
+        message.textContent = result.message || "Face profile registered successfully.";
+        stopCamera();
+        setTimeout(() => window.location.reload(), 1200);
+    } catch (error) {
+        message.textContent = "Registration error: " + (error.message || error);
+        console.error(error);
+    } finally {
+        registering = false;
+        startButton.disabled = false;
+        if (stream) captureButton.disabled = false;
+    }
+});
+
+window.addEventListener("pagehide", stopCamera);
+</script>
+{% endblock %}

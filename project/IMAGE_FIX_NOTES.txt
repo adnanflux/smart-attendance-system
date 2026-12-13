@@ -1,0 +1,9 @@
+Face image format fix
+---------------------
+The webcam image decoder now converts captured images to RGB and creates a
+C-contiguous NumPy array with dtype uint8 before passing it to face_recognition
+and dlib. Face encoding also normalizes grayscale/RGBA input and array layout.
+
+If the same error persists, verify that the app is being launched from this
+project folder and that the correct app.py is running. Restart the Flask server
+after replacing the file.

@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>AI face attendance</h1>
+
+<div class="card">
+  <p>
+    Today: {{ today }}. Keep one face in frame, use good lighting, and ensure
+    students have been enrolled with informed consent. Review results and keep
+    manual attendance available as a fallback.
+  </p>
+
+  <p>
+    <button type="button" id="start">Start camera</button>
+    <button type="button" id="scan" disabled>Recognize &amp; mark present</button>
+    <button type="button" id="stop" disabled>Stop camera</button>
+  </p>
+
+  <video id="video" autoplay playsinline width="640" height="480"></video>
+  <canvas id="canvas" hidden></canvas>
+  <p id="msg" role="status" aria-live="polite"></p>
+</div>
+
+<script>
+"use strict";
+
+let stream = null;
+let scanning = false;
+
+const video = document.getElementById("video");
+const canvas = document.getElementById("canvas");
+const message = document.getElementById("msg");
+const startButton = document.getElementById("start");
+const scanButton = document.getElementById("scan");
+const stopButton = document.getElementById("stop");
+
+function stopCamera() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+        stream = null;
+    }
+    video.srcObject = null;
+    scanButton.disabled = true;
+    stopButton.disabled = true;
+}
+
+startButton.addEventListener("click", async () => {
+    message.textContent = "";
+
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        message.textContent =
+            "Camera access is unavailable. Use a supported browser on localhost or HTTPS.";
+        return;
+    }
+
+    try {
+        stopCamera();
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: "user" },
+            audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        scanButton.disabled = false;
+        stopButton.disabled = false;
+        message.textContent = "Camera ready. Position one face clearly in the frame.";
+    } catch (error) {
+        stopCamera();
+        message.textContent = "Camera error: " + (error.message || error);
+    }
+});
+
+stopButton.addEventListener("click", () => {
+    stopCamera();
+    message.textContent = "Camera stopped.";
+});
+
+scanButton.addEventListener("click", async () => {
+    if (scanning) return;
+
+    if (!stream || !video.videoWidth || !video.videoHeight) {
+        message.textContent = "Start the camera and wait until the video is visible.";
+        return;
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) {
+        message.textContent = "Could not capture an image from the camera.";
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    scanning = true;
+    scanButton.disabled = true;
+    startButton.disabled = true;
+    message.textContent = "Recognizing face. Please wait...";
+
+    try {
+        const response = await fetch('{{ url_for("recognize_attendance") }}', {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                image: canvas.toDataURL("image/jpeg", 0.9)
+            })
+        });
+
+        const responseText = await response.text();
+        let result;
+
+        try {
+            result = JSON.parse(responseText);
+        } catch (parseError) {
+            console.error("Unexpected server response:", responseText);
+            throw new Error(
+                "The server returned an unexpected response. Check the Python terminal for errors."
+            );
+        }
+
+        let resultMessage = result.message || "No message returned by the server.";
+        if (result.distance !== undefined) {
+            resultMessage += " (match distance: " + result.distance + ")";
+        }
+
+        message.textContent = resultMessage;
+
+        if (!response.ok || !result.ok) {
+            console.warn("Recognition response:", response.status, result);
+        }
+    } catch (error) {
+        message.textContent = "Recognition request failed: " +
+            (error.message || error);
+        console.error(error);
+    } finally {
+        scanning = false;
+        startButton.disabled = false;
+        if (stream) scanButton.disabled = false;
+    }
+});
+
+window.addEventListener("pagehide", stopCamera);
+</script>
+{% endblock %}
